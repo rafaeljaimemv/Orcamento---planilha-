@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Orçamentos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b6e69">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orçamentos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: abas (Dados, quatro sistemas, Orçamento, Salvos); a aba Orçamento mostra o documento em folha A4 e é a única parte impressa. */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --surface2:#f5f7f9; --fg:#14202b; --muted:#5d6b78; --line:#d9dfe5;
+  --accent:#0b6e69; --accent-fg:#ffffff; --accent-soft:#d8eeec; --good:#1d7a3a; --danger:#b3261e;
+  --font-body:"IBM Plex Sans",system-ui,sans-serif; --font-head:"Space Grotesk","IBM Plex Sans",sans-serif; --font-num:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f161d; --surface:#18222c; --surface2:#1e2a35; --fg:#e6ecf1; --muted:#97a6b4; --line:#2c3b49;
+  --accent:#4fc2ba; --accent-fg:#06201e; --accent-soft:#17383a; --good:#5fd083; --danger:#ff8a80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161d; --surface:#18222c; --surface2:#1e2a35; --fg:#e6ecf1; --muted:#97a6b4; --line:#2c3b49;
+  --accent:#4fc2ba; --accent-fg:#06201e; --accent-soft:#17383a; --good:#5fd083; --danger:#ff8a80; color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--font-body);padding-block:0 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+:root{padding-top:env(safe-area-inset-top,0px)}
+.wrap{max-width:1040px;margin:0 auto}
+header{padding-block:18px 12px;display:grid;gap:12px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{font:700 24px/1.1 var(--font-head);margin:0;letter-spacing:-.01em}
+.brand span{color:var(--muted);font-size:13px}
+.mk{display:flex;gap:6px;align-items:center}
+label.f{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.03em;text-transform:uppercase;min-width:0}
+input[type=text],input[type=date],textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;width:100%}
+textarea{resize:vertical;min-height:74px;text-transform:none;letter-spacing:0;font-size:14px;line-height:1.4}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:8px 14px;font:500 14px var(--font-body);cursor:pointer;display:grid;gap:1px;text-align:left}
+.tab small{font:400 11.5px var(--font-num);color:var(--muted)}
+.tab[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.tab[aria-selected=true] small{color:inherit;opacity:.85}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:14px}
+.panel h2{font:700 16px var(--font-head);margin:0 0 12px}
+.fg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fg2 .w{grid-column:1/-1}
+@media(max-width:620px){.fg2{grid-template-columns:1fr}}
+.tools{display:flex;gap:10px;margin:14px 0 10px;flex-wrap:wrap;align-items:center}
+.tools input[type=text]{flex:1 1 220px;width:auto}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);white-space:nowrap}
+button.b{font:500 13.5px var(--font-body);border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:9px 14px;cursor:pointer}
+button.b:hover{border-color:var(--accent)}
+button.p{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button.d{color:var(--danger)}
+.grid{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,3fr) 104px 84px 112px 76px 120px 36px;gap:8px;align-items:center;padding:6px 12px;border-top:1px solid var(--line)}
+.row.h{border-top:0;background:var(--surface2);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding-block:9px}
+.row .num{text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:14px}
+.row input{padding:6px 8px;font-size:14px}
+.row input.num{text-align:right;font-family:var(--font-num)}
+.row.on{background:var(--accent-soft)}
+.row .nm input{border-color:transparent;background:transparent;font-weight:500}
+.row .nm input:hover,.row .nm input:focus{border-color:var(--line);background:var(--surface)}
+.x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:6px;border-radius:6px}
+.x:hover{color:var(--danger)}
+.x .conf{color:var(--danger);font-size:12px;font-weight:600}
+.lbl{display:none}
+.foot{background:var(--surface2);font-weight:600}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.empty{padding:28px 12px;text-align:center;color:var(--muted)}
+@media(max-width:760px){
+  .row.h{display:none}
+  .row{grid-template-columns:1fr 1fr 1fr;gap:6px 8px;padding:10px 12px}
+  .row .nm{grid-column:1/3}
+  .row .xc{grid-column:3;grid-row:1;justify-self:end}
+  .lbl{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px;font-family:var(--font-body)}
+  .row .num,.row input.num{text-align:left}
+  .foot.row{grid-template-columns:1fr 1fr}
+  .add{grid-template-columns:1fr 1fr}
+  .add input:first-child,.add button{grid-column:1/3}
+}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+.saved{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.saved:first-child{border-top:0}
+.saved b{font-weight:600}.saved small{color:var(--muted);display:block}
+.saved .v{font:500 15px var(--font-num)}
+@media(max-width:560px){.saved{grid-template-columns:1fr auto}.saved .v{grid-column:1}.saved .a{grid-column:2;grid-row:1/3}}
+/* ---- documento (folha A4) ---- */
+.sheet{background:#fff;color:#111;margin:14px auto 0;max-width:794px;padding:32px 36px;border-radius:4px;box-shadow:0 2px 14px #0003;font:13px/1.45 "IBM Plex Sans",Arial,sans-serif;overflow-x:auto}
+.sheet h1{font:700 22px "Space Grotesk",Arial,sans-serif;margin:0}
+.sheet .hd{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;border-bottom:3px solid #0b6e69;padding-bottom:12px;flex-wrap:wrap}
+.sheet .co{font-size:12px;color:#333}
+.sheet .co b{font-size:15px;color:#111;display:block}
+.sheet .nb{text-align:right;font-size:12px}
+.sheet .nb strong{display:block;font:700 20px "Space Grotesk",Arial,sans-serif;color:#0b6e69}
+.sheet h3{font:700 11.5px "IBM Plex Sans",Arial,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:#0b6e69;margin:16px 0 6px}
+.sheet .cl{border:1px solid #cfd6dc;border-radius:4px;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;font-size:12.5px}
+.sheet .cl .w{grid-column:1/-1}
+.sheet table{width:100%;border-collapse:collapse;font-size:12.5px}
+.sheet th{background:#eaf1f1;text-align:left;padding:5px 7px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.sheet td{padding:5px 7px;border-bottom:1px solid #e1e6ea;vertical-align:top}
+.sheet .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sheet tr.cat td{background:#f6f8f9;font-weight:600;border-bottom:1px solid #cfd6dc}
+.sheet tr{break-inside:avoid}
+.sheet .tot{margin-left:auto;width:min(300px,100%);margin-top:10px;font-size:13px}
+.sheet .tot div{display:flex;justify-content:space-between;padding:3px 0}
+.sheet .tot .g{border-top:2px solid #111;font:700 16px "Space Grotesk",Arial,sans-serif;margin-top:4px;padding-top:6px}
+.sheet p{margin:0 0 4px;white-space:pre-wrap}
+.sheet .cdc{font-size:11.5px;line-height:1.4;break-inside:avoid}
+.sheet .cdc li{margin-bottom:4px}
+.sheet .cdc ul{margin:0;padding-left:16px}
+.sheet .aviso{font-size:10.5px;color:#555;margin-top:6px}
+.sheet .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:38px;text-align:center;font-size:11.5px;break-inside:avoid}
+.sheet .sign div{border-top:1px solid #111;padding-top:4px}
+.sheet .none{color:#777;font-style:italic;padding:10px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+.bar .in{max-width:1040px;margin:0 auto;display:flex;gap:6px 22px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.bar .t{display:flex;gap:6px 22px;flex-wrap:wrap}
+.bar .t small{display:block;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+.bar .t b{font:500 15px var(--font-num);font-variant-numeric:tabular-nums}
+.bar .t .big b{font-size:19px;color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:13px;z-index:20}
+select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;text-transform:none;letter-spacing:0}
+.warn{color:var(--danger);font-size:13px;margin:6px 0}
+.okm{color:var(--good);font-size:13px;margin:6px 0}
+.chks{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:6px}
+.chks .chk{font-size:14px;color:var(--fg)}
+.sheet .pay{display:flex;gap:14px;align-items:flex-start;border:1px solid #cfd6dc;border-radius:4px;padding:10px;margin-bottom:8px;break-inside:avoid}
+.sheet .pay .pd{min-width:0;flex:1;font-size:12px}
+.sheet .pay .pd b{font-size:13px}
+.sheet .pay svg{flex:none}
+.sheet .cc{word-break:break-all;font:11px/1.35 "IBM Plex Mono",monospace;color:#333;margin-top:4px}
+.sheet .lin{font:600 13px "IBM Plex Mono",monospace;word-break:break-word;margin:4px 0}
+.sheet .bc{margin:6px 0 2px;overflow:hidden}
+.sheet.mini{padding:12px;max-width:none;margin:10px 0 0;box-shadow:none;border:1px solid var(--line)}
+@media print{
+  .mini{display:none!important}
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff!important;padding:0!important}
+  :root{padding:0!important}
+  header,.bar,.toast,.noprint,.actions,.hint,.panel{display:none!important}
+  .wrap{max-width:none}
+  .sheet{box-shadow:none;margin:0;padding:0;max-width:none;overflow:visible;border-radius:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head><body>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><h1>Orçamentos</h1><span id="sub"></span></div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<div class="bar"><div class="in">
+  <div class="t" id="totais"></div>
+  <div class="mk"><label class="f" for="markup" style="grid-auto-flow:column;align-items:center;gap:8px">Percentual<input type="text" id="markup" inputmode="decimal" style="width:76px;text-align:right;font-family:var(--font-num)"></label><span>%</span></div>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+
+/* ===== QR Code (modo byte, correção M, versões 1 a 15) ===== */
+var QR=(function(){
+  var ECC=[0,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24];
+  var BLK=[0,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10];
+  function raw(v){var r=(16*v+128)*v+64;if(v>=2){var n=Math.floor(v/7)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36;}return r;}
+  function dataCw(v){return Math.floor(raw(v)/8)-ECC[v]*BLK[v];}
+  function mul(x,y){var z=0;for(var i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x;}return z&255;}
+  function rsDiv(d){var r=[];for(var i=0;i<d-1;i++)r.push(0);r.push(1);var root=1;
+    for(var i=0;i<d;i++){for(var j=0;j<r.length;j++){r[j]=mul(r[j],root);if(j+1<r.length)r[j]^=r[j+1];}root=mul(root,2);}return r;}
+  function rsRem(data,div){var r=div.map(function(){return 0;});
+    data.forEach(function(b){var f=b^r.shift();r.push(0);div.forEach(function(c,i){r[i]^=mul(c,f);});});return r;}
+  function utf8(s){return Array.prototype.slice.call(new TextEncoder().encode(s));}
+  function make(text){
+    var bytes=utf8(text),v,cc;
+    for(v=1;v<=15;v++){cc=v<10?8:16;if(4+cc+bytes.length*8<=dataCw(v)*8)break;}
+    if(v>15)throw new Error("Texto longo demais para o QR Code");
+    var bits=[];function push(val,n){for(var i=n-1;i>=0;i--)bits.push((val>>>i)&1);}
+    push(4,4);push(bytes.length,cc);bytes.forEach(function(b){push(b,8);});
+    var cap=dataCw(v)*8;push(0,Math.min(4,cap-bits.length));while(bits.length%8)bits.push(0);
+    for(var pad=0xEC;bits.length<cap;pad^=0xEC^0x11)push(pad,8);
+    var data=[];for(var i=0;i<bits.length;i+=8){var b=0;for(var k=0;k<8;k++)b=(b<<1)|bits[i+k];data.push(b);}
+    var nb=BLK[v],ecl=ECC[v],rw=Math.floor(raw(v)/8),nShort=nb-rw%nb,shortLen=Math.floor(rw/nb),blocks=[],kk=0,div=rsDiv(ecl);
+    for(var i=0;i<nb;i++){var len=shortLen-ecl+(i<nShort?0:1),dat=data.slice(kk,kk+len);kk+=len;var ecc=rsRem(dat,div);if(i<nShort)dat.push(0);blocks.push(dat.concat(ecc));}
+    var cw=[];for(var i=0;i<blocks[0].length;i++)for(var j=0;j<nb;j++)if(i!=shortLen-ecl||j>=nShort)cw.push(blocks[j][i]);
+    var size=v*4+17,m=[],fn=[];
+    for(var y=0;y<size;y++){m.push(new Array(size).fill(false));fn.push(new Array(size).fill(false));}
+    function setF(x,y,d){m[y][x]=d;fn[y][x]=true;}
+    for(var i=0;i<size;i++){setF(6,i,i%2==0);setF(i,6,i%2==0);}
+    function finder(x,y){for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){var d=Math.max(Math.abs(dx),Math.abs(dy)),xx=x+dx,yy=y+dy;if(xx>=0&&xx<size&&yy>=0&&yy<size)setF(xx,yy,d!=2&&d!=4);}}
+    finder(3,3);finder(size-4,3);finder(3,size-4);
+    var pos=[];if(v>1){var n=Math.floor(v/7)+2,step=v==32?26:Math.ceil((v*4+4)/(n*2-2))*2;pos=[6];for(var p=size-7;pos.length<n;p-=step)pos.splice(1,0,p);}
+    for(var i=0;i<pos.length;i++)for(var j=0;j<pos.length;j++){
+      if((i==0&&j==0)||(i==0&&j==pos.length-1)||(i==pos.length-1&&j==0))continue;
+      for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)setF(pos[i]+dx,pos[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!=1);}
+    function fmt(mask){var d=mask,r=d;for(var i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);var bs=((d<<10)|r)^0x5412;
+      function bit(i){return ((bs>>>i)&1)!=0;}
+      for(var i=0;i<=5;i++)setF(8,i,bit(i));setF(8,7,bit(6));setF(8,8,bit(7));setF(7,8,bit(8));for(var i=9;i<15;i++)setF(14-i,8,bit(i));
+      for(var i=0;i<8;i++)setF(size-1-i,8,bit(i));for(var i=8;i<15;i++)setF(8,size-15+i,bit(i));setF(8,size-8,true);}
+    fmt(0);
+    if(v>=7){var r=v;for(var i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);var vb=(v<<12)|r;
+      for(var i=0;i<18;i++){var bt=((vb>>>i)&1)!=0,a=size-11+i%3,b=Math.floor(i/3);setF(a,b,bt);setF(b,a,bt);}}
+    var idx=0;
+    for(var right=size-1;right>=1;right-=2){if(right==6)right=5;
+      for(var vert=0;vert<size;vert++)for(var j=0;j<2;j++){var x=right-j,up=((right+1)&2)==0,y=up?size-1-vert:vert;
+        if(!fn[y][x]&&idx<cw.length*8){m[y][x]=((cw[idx>>>3]>>>(7-(idx&7)))&1)!=0;idx++;}}}
+    function mask(k){for(var y=0;y<size;y++)for(var x=0;x<size;x++){if(fn[y][x])continue;var inv;
+      switch(k){case 0:inv=(x+y)%2==0;break;case 1:inv=y%2==0;break;case 2:inv=x%3==0;break;case 3:inv=(x+y)%3==0;break;
+        case 4:inv=(Math.floor(x/3)+Math.floor(y/2))%2==0;break;case 5:inv=x*y%2+x*y%3==0;break;case 6:inv=(x*y%2+x*y%3)%2==0;break;default:inv=((x+y)%2+x*y%3)%2==0;}
+      if(inv)m[y][x]=!m[y][x];}}
+    function penalty(){var p=0,dark=0;
+      function line(get){var s="";for(var i=0;i<size;i++)s+=get(i)?"1":"0";
+        var re=/(0+|1+)/g,mt;while((mt=re.exec(s))){if(mt[0].length>=5)p+=3+mt[0].length-5;}
+        var c=0,f=s.indexOf("10111010000");while(f>-1){c++;f=s.indexOf("10111010000",f+1);}
+        f=s.indexOf("00001011101");while(f>-1){c++;f=s.indexOf("00001011101",f+1);}p+=c*40;}
+      for(var y=0;y<size;y++){line(function(i){return m[y][i];});line(function(i){return m[i][y];});
+        for(var x=0;x<size;x++){if(m[y][x])dark++;if(x<size-1&&y<size-1&&m[y][x]==m[y][x+1]&&m[y][x]==m[y+1][x]&&m[y][x]==m[y+1][x+1])p+=3;}}
+      var tot=size*size;p+=(Math.ceil(Math.abs(dark*20-tot*10)/tot)-1)*10;return p;}
+    var best=0,bp=1e9;
+    for(var k=0;k<8;k++){fmt(k);mask(k);var pn=penalty();mask(k);if(pn<bp){bp=pn;best=k;}}
+    fmt(best);mask(best);
+    return {size:size,m:m};
+  }
+  function svg(text,px){var q=make(text),b=3,n=q.size+b*2,d="";
+    for(var y=0;y<q.size;y++){var x=0;while(x<q.size){if(q.m[y][x]){var s=x;while(x<q.size&&q.m[y][x])x++;d+="M"+(s+b)+","+(y+b)+"h"+(x-s)+"v1h-"+(x-s)+"z";}else x++;}}
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+n+' '+n+'" width="'+(px||180)+'" height="'+(px||180)+'" shape-rendering="crispEdges"><rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';}
+  return {make:make,svg:svg};
+})();
+
+/* ===== PIX (BR Code estático) ===== */
+var PIX=(function(){
+  function ascii(s,max){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7E]/g,"").trim().slice(0,max);}
+  function tlv(id,v){return id+String(v.length).padStart(2,"0")+v;}
+  function crc16(str){var c=0xFFFF;for(var i=0;i<str.length;i++){c^=str.charCodeAt(i)<<8;for(var j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF;}return c.toString(16).toUpperCase().padStart(4,"0");}
+  function chave(tipo,v){v=String(v||"").trim();
+    if(tipo==="cpfcnpj")return v.replace(/\D/g,"");
+    if(tipo==="cel"){var d=v.replace(/\D/g,"");if(d.length<=11)d="55"+d;return "+"+d;}
+    if(tipo==="email")return v.toLowerCase();
+    return v;}
+  function payload(o){
+    var k=chave(o.tipo,o.chave); if(!k)return "";
+    var mai=tlv("00","br.gov.bcb.pix")+tlv("01",k);
+    var tx=String(o.txid||"").replace(/[^A-Za-z0-9]/g,"").slice(0,25)||"***";
+    var p=tlv("00","01")+tlv("01","11")+tlv("26",mai)+tlv("52","0000")+tlv("53","986")+(o.valor>0?tlv("54",o.valor.toFixed(2)):"")+
+      tlv("58","BR")+tlv("59",ascii(o.nome,25).toUpperCase()||"RECEBEDOR")+tlv("60",ascii(o.cidade,15).toUpperCase()||"BRASIL")+tlv("62",tlv("05",tx))+"6304";
+    return p+crc16(p);
+  }
+  return {payload:payload,crc16:crc16,chave:chave};
+})();
+
+/* ===== Boleto: linha digitável -> código de barras (ITF) ===== */
+var BOL=(function(){
+  function dg(s){return String(s||"").replace(/\D/g,"");}
+  function mod10(s){var sum=0,w=2;for(var i=s.length-1;i>=0;i--){var p=(+s[i])*w;sum+=p>9?p-9:p;w=w==2?1:2;}return (10-sum%10)%10;}
+  function mod11(s){var sum=0,w=2;for(var i=s.length-1;i>=0;i--){sum+=(+s[i])*w;w=w==9?2:w+1;}var r=11-sum%11;return (r==0||r==10||r==11)?1:r;}
+  function parse(l){
+    l=dg(l); if(!l)return {state:"vazio"};
+    if(l.length!==47)return {state:"tam",len:l.length};
+    var f1=l.slice(0,10),f2=l.slice(10,21),f3=l.slice(21,32),k=l[32],f5=l.slice(33);
+    var okF=mod10(f1.slice(0,9))==+f1[9]&&mod10(f2.slice(0,10))==+f2[10]&&mod10(f3.slice(0,10))==+f3[10];
+    var bar=f1.slice(0,4)+k+f5+f1.slice(4,9)+f2.slice(0,10)+f3.slice(0,10);
+    var okK=mod11(bar.slice(0,4)+bar.slice(5))==+k;
+    if(!okF||!okK)return {state:"dv"};
+    return {state:"ok",bar:bar,linha:l.slice(0,5)+"."+l.slice(5,10)+" "+l.slice(10,15)+"."+l.slice(15,21)+" "+l.slice(21,26)+"."+l.slice(26,32)+" "+k+" "+f5};
+  }
+  var P=["00110","10001","01001","11000","00101","10100","01100","00011","10010","01010"];
+  function itf(d){var x=0,path="";
+    function bar(w){path+="M"+x+",0h"+w+"v1h-"+w+"z";x+=w;} function sp(w){x+=w;}
+    bar(1);sp(1);bar(1);sp(1);
+    for(var i=0;i<d.length;i+=2){var a=P[+d[i]],b=P[+d[i+1]];for(var k=0;k<5;k++){bar(a[k]=="1"?3:1);sp(b[k]=="1"?3:1);}}
+    bar(3);sp(1);bar(1);
+    var q=10;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(-q)+' 0 '+(x+q*2)+' 1" preserveAspectRatio="none" width="400" height="56" style="max-width:100%"><rect x="'+(-q)+'" width="'+(x+q*2)+'" height="1" fill="#fff"/><path d="'+path+'" fill="#000"/></svg>';}
+  return {parse:parse,itf:itf,mod10:mod10,mod11:mod11};
+})();
+
+var SEED = [{"id":"alarme","nome":"Alarme","itens":[{"n":"Bateria","p":0,"q":0},{"n":"Bateria 3v Lition","p":0,"q":0},{"n":"Bateria 9v- Sensores","p":0,"q":0},{"n":"Bateria- 12 v 7 A","p":0,"q":0},{"n":"Cabo CCI 3 Pares","p":0,"q":0},{"n":"Cabo CCI 5 Pares","p":0,"q":0},{"n":"Cabo Paralelo","p":0,"q":0},{"n":"Central 2 zonas- JFL","p":0,"q":0},{"n":"Central 4 zonas","p":0,"q":0},{"n":"Central 8 zonas","p":0,"q":0},{"n":"Central 16 zonas","p":0,"q":0},{"n":"Central 32 zonas","p":0,"q":0},{"n":"Controle Intelbras","p":0,"q":0},{"n":"Controle JFL","p":0,"q":0},{"n":"Controle Paradox","p":0,"q":0},{"n":"Controle Rossi","p":0,"q":0},{"n":"Corneta Branca ou Preta","p":0,"q":0},{"n":"Discadora JFL","p":0,"q":0},{"n":"Teclado Intelbras","p":0,"q":0},{"n":"Teclado Paradox","p":0,"q":0},{"n":"Receptora 128 sensores- Intelbras","p":0,"q":0},{"n":"Receptora 2 canais - JFL","p":0,"q":0},{"n":"Sensores com fio de Presença-Posonic Pet","p":0,"q":0},{"n":"Sensores com fio de Presença-Int Pet","p":0,"q":0},{"n":"Sensores sem Fio de Presença- Int","p":0,"q":0},{"n":"Sensores Externo com Dupla tecnologia","p":0,"q":0},{"n":"Sensores Externo sem Fio- Paradox","p":0,"q":0},{"n":"Sensores Magneticos para portas e janelas","p":0,"q":0},{"n":"Sensor Magneticos Sem fio","p":0,"q":0},{"n":"Sirene- Taty","p":0,"q":0},{"n":"Serviço de Manutenção e Instalação","p":0,"q":0}]},{"id":"cftv","nome":"CFTV","itens":[{"n":"Cabo Coaxial com alimentação- CFTV","p":0,"q":0},{"n":"Caixa organizadora 16 Canais","p":0,"q":0},{"n":"Caixa organizadora 32 Canais","p":0,"q":0},{"n":"Camera Dome com infravermelho","p":0,"q":0},{"n":"Camera Mini","p":0,"q":0},{"n":"Camera Profissional","p":0,"q":0},{"n":"Camera Canon ( Canhão)","p":0,"q":0},{"n":"Camera Ip","p":0,"q":0},{"n":"DVR 4 Canais- Intelbras","p":0,"q":0},{"n":"DVR 4 Canais- Luxvision","p":0,"q":0},{"n":"DVR 8 Canais- Intelbras","p":0,"q":0},{"n":"DVR 8 Canais- Luxvision","p":0,"q":0},{"n":"DVR 16 Canais- Intelbras","p":0,"q":0},{"n":"DVR 16 Canais Luxvision","p":0,"q":0},{"n":"DVR 32 Canais Intelbras","p":0,"q":0},{"n":"DVR 32 Canais Luxvision","p":0,"q":0},{"n":"Estabilizador 1000 Vats","p":0,"q":0},{"n":"Fonte de alimentação 12 v 20 Amp","p":0,"q":0},{"n":"Fonte 12 v 2 amp","p":0,"q":0},{"n":"Monitor 15 polegadas","p":0,"q":0},{"n":"Monitor 17 polegadas","p":0,"q":0},{"n":"Mouse","p":0,"q":0},{"n":"HD 1 tera","p":0,"q":0},{"n":"Video Monitoramento","p":0,"q":0},{"n":"Serviço de manutenção p/ Cam","p":0,"q":0},{"n":"Serviço de Instalação p/ Cam","p":0,"q":0},{"n":"KVN","p":0,"q":0},{"n":"Multiplexador de imagem HD","p":0,"q":0},{"n":"Multiplexador de imagem Analogico","p":0,"q":0},{"n":"Monitor","p":0,"q":0},{"n":"Gabinete","p":0,"q":0},{"n":"Fonte 220 volts","p":0,"q":0},{"n":"HD 250 Gb","p":0,"q":0},{"n":"Memória 16 gb ddr3","p":0,"q":0},{"n":"Estabilizador 220 Volts","p":0,"q":0},{"n":"Placa de Vídeo 1gb 64 bits","p":0,"q":0},{"n":"Processador","p":0,"q":0},{"n":"placa Mae","p":0,"q":0},{"n":"Fone de Ouvido","p":0,"q":0},{"n":"Caixa de som","p":0,"q":0},{"n":"Mouse","p":0,"q":0},{"n":"Teclado","p":0,"q":0},{"n":"mouse pad","p":0,"q":0}]},{"id":"telecom","nome":"Telecomunicações","itens":[{"n":"Antena UHF","p":0,"q":0},{"n":"Antena vhf","p":0,"q":0},{"n":"Antena Sky","p":0,"q":0},{"n":"Antena GVT","p":0,"q":0},{"n":"Amplificador para sinal","p":0,"q":0},{"n":"Convesor de sinal digital","p":0,"q":0},{"n":"Conector","p":0,"q":0},{"n":"Cabo RG 06","p":0,"q":0},{"n":"Divisor","p":0,"q":0},{"n":"Diplex","p":0,"q":0},{"n":"Expansor de sinal de RCA para Coaxial","p":0,"q":0},{"n":"Misturador de Sinal","p":0,"q":0},{"n":"Modulador de Frequencia","p":0,"q":0},{"n":"Serviço de Manutenção","p":0,"q":0},{"n":"Serviço de Instalação","p":0,"q":0},{"n":"Sky livre","p":0,"q":0}]},{"id":"cerca","nome":"Cerca Elétrica","itens":[{"n":"Arame","p":0,"q":0},{"n":"Bateria 12 v 7 A","p":0,"q":0},{"n":"Cabo de Alta","p":0,"q":0},{"n":"EletroNylon","p":0,"q":0},{"n":"Eletrificador - JFL","p":0,"q":0},{"n":"Eletrificador Intelbras","p":0,"q":0},{"n":"Eletrificador- Speed Dome","p":0,"q":0},{"n":"Isoladores","p":0,"q":0},{"n":"Hastes 4 isoladores","p":0,"q":0},{"n":"Hastes 6 Isoladores","p":0,"q":0},{"n":"Tubo Galvonizado","p":0,"q":0},{"n":"Tubo zincado","p":0,"q":0},{"n":"Abraçadeira tipo Copo","p":0,"q":0},{"n":"Caixa Copex 3/4","p":0,"q":0},{"n":"Condulete 3/4","p":0,"q":0},{"n":"Eletroduto","p":0,"q":0},{"n":"Tubo Plastic 2 polegadas","p":0,"q":0},{"n":"Serviço de Manutenção","p":0,"q":0},{"n":"Serviço de Instalação","p":0,"q":0},{"n":"Sirene-Taty","p":0,"q":0},{"n":"Corneta- Preta ou Branca","p":0,"q":0},{"n":"Rele","p":0,"q":0}]}];
+var KEY = "orcamentos-v1", KEYS = "orcamentos-salvos-v1";
+var DEF_PAG = "Formas de pagamento aceitas: PIX, dinheiro, cartão de débito e cartão de crédito.\nCondições: combinadas com o cliente antes da aprovação deste orçamento. Equipamentos e materiais conforme acordado na aprovação; serviço de instalação ou manutenção na conclusão e entrega do serviço.";
+var DEF_GAR = "Garantia legal de 90 dias para equipamentos duráveis e serviços de instalação e manutenção, contada da entrega do produto ou do término do serviço (CDC, art. 26). Garantia contratual complementar: conforme termo entregue ao cliente, quando houver.";
+var state, saved = [], ui = {tab: 0, q: "", only: false, confirm: null};
+
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fresh(keep){
+  var s={empresa:{nome:"",cnpj:"",end:"",tel:"",email:"",pixTipo:"cpfcnpj",pixChave:"",pixNome:"",pixCidade:"",banco:"",ag:"",conta:""},
+    cliente:{nome:"",doc:"",end:"",tel:"",email:""},
+    pg:{pix:true,boleto:false,credito:false,debito:false,transf:false,dinheiro:false},pixValor:0,bol:{venc:"",linha:"",link:""},cartao:{link:"",parcelas:1},
+    markup:50,validade:10,desconto:0,data:today(),num:"",id:"",pag:DEF_PAG,gar:DEF_GAR,obs:"",cats:clone(SEED)};
+  if(keep){s.empresa=keep.empresa;s.markup=keep.markup;s.validade=keep.validade;s.pag=keep.pag;s.gar=keep.gar;s.pg=keep.pg;s.cartao.parcelas=keep.cartao.parcelas;}
+  return s;
+}
+function norm(o){var d=fresh();o.empresa=Object.assign({},d.empresa,o.empresa);o.pg=Object.assign({},d.pg,o.pg);o.bol=Object.assign({},d.bol,o.bol);o.cartao=Object.assign({},d.cartao,o.cartao);if(o.pixValor==null)o.pixValor=0;return o;}
+function load(){
+  try{var s=localStorage.getItem(KEY); if(s){var o=JSON.parse(s); if(o&&o.cats&&o.cats.length&&o.empresa) return norm(o);}}catch(e){}
+  return fresh();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function loadSaved(){try{var s=JSON.parse(localStorage.getItem(KEYS)||"[]");return Array.isArray(s)?s:[];}catch(e){return [];}}
+function saveSaved(){try{localStorage.setItem(KEYS,JSON.stringify(saved));}catch(e){}}
+function num(v){var s=String(v).trim();if(s.indexOf(",")>-1)s=s.replace(/\./g,"").replace(",",".");var n=parseFloat(s);return isFinite(n)?n:0;}
+var brl=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+function money(v){return brl.format(v);}
+function fmtIn(v){return v?String(v).replace(".",","):"";}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function brDate(iso){if(!iso)return "";var p=iso.split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+function addDays(iso,n){var d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+
+function pct(it){return it.m==null||it.m===""?state.markup:it.m;}
+function calc(it){var compra=it.p*it.q, venda=compra*(1+pct(it)/100); return {compra:compra,venda:venda};}
+function catTot(c){var t={compra:0,venda:0,n:0};c.itens.forEach(function(it){var r=calc(it);t.compra+=r.compra;t.venda+=r.venda;if(it.q>0)t.n++;});return t;}
+function allTot(){var t={compra:0,venda:0,n:0};state.cats.forEach(function(c){var r=catTot(c);t.compra+=r.compra;t.venda+=r.venda;t.n+=r.n;});t.final=Math.max(0,t.venda-(state.desconto||0));return t;}
+function toast(m){var e=document.getElementById("toast");e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true;},2400);}
+function getPath(p){return p.split(".").reduce(function(o,k){return o[k];},state);}
+function setPath(p,v){var a=p.split("."),o=state;for(var i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v;}
+var N=function(){return state.cats.length;}; // aba Dados=0, sistemas=1..N, Orçamento=N+1, Salvos=N+2
+
+function renderTabs(){
+  var h='<button class="tab" role="tab" aria-selected="'+(ui.tab===0)+'" data-tab="0">Dados<small>cliente e empresa</small></button>';
+  state.cats.forEach(function(c,i){var t=catTot(c);
+    h+='<button class="tab" role="tab" aria-selected="'+(ui.tab===i+1)+'" data-tab="'+(i+1)+'">'+esc(c.nome)+'<small>'+money(t.venda)+'</small></button>';});
+  h+='<button class="tab" role="tab" aria-selected="'+(ui.tab===N()+1)+'" data-tab="'+(N()+1)+'">Pagamento<small>PIX, boleto, cartão</small></button>';
+  h+='<button class="tab" role="tab" aria-selected="'+(ui.tab===N()+2)+'" data-tab="'+(N()+2)+'">Orçamento<small>'+money(allTot().final)+'</small></button>';
+  h+='<button class="tab" role="tab" aria-selected="'+(ui.tab===N()+3)+'" data-tab="'+(N()+3)+'">Salvos<small>'+saved.length+' orçamento'+(saved.length===1?"":"s")+'</small></button>';
+  document.getElementById("tabs").innerHTML=h;
+}
+function renderTotals(){
+  var t=allTot();
+  document.getElementById("totais").innerHTML=
+   '<div class="big"><small>Total venda</small><b>'+money(t.final)+'</b></div>'+
+   '<div><small>Total compra</small><b>'+money(t.compra)+'</b></div>'+
+   '<div><small>Diferença</small><b>'+money(t.final-t.compra)+'</b></div>';
+  document.getElementById("markup").value=fmtIn(state.markup);
+}
+function fld(path,label,ph,cls,mode){
+  return '<label class="f '+(cls||"")+'">'+label+'<input type="text" data-b="'+path+'" value="'+esc(getPath(path))+'" placeholder="'+(ph||"")+'" '+(mode?'inputmode="'+mode+'"':"")+' autocomplete="off"></label>';
+}
+function renderDados(){
+  document.getElementById("main").innerHTML=
+  '<div class="panel"><h2>Dados da sua empresa</h2><p class="hint">Ficam salvos e saem em todos os orçamentos.</p><div class="fg2">'+
+    fld("empresa.nome","Nome da empresa","Inforway - Sistemas em Geral","w")+fld("empresa.cnpj","CNPJ","00.000.000/0000-00","","numeric")+fld("empresa.tel","Telefone","(00) 00000-0000","","tel")+
+    fld("empresa.email","E-mail","contato@empresa.com.br","")+fld("empresa.end","Endereço","Rua, número, bairro, cidade - UF","")+'</div></div>'+
+  '<div class="panel"><h2>Dados do cliente</h2><p class="hint">Preencha antes de imprimir. Campos vazios não aparecem no PDF.</p><div class="fg2">'+
+    fld("cliente.nome","Nome do cliente","Nome completo ou razão social","w")+fld("cliente.doc","CPF ou CNPJ","000.000.000-00","","numeric")+fld("cliente.tel","Telefone","(00) 00000-0000","","tel")+
+    fld("cliente.email","E-mail","cliente@email.com","")+fld("cliente.end","Endereço do cliente / local do serviço","Rua, número, bairro, cidade - UF","")+'</div></div>'+recebHTML();
+}
+function rowHTML(it,i){
+  var r=calc(it);
+  return '<div class="row'+(it.q>0?' on':'')+'" data-i="'+i+'">'+
+   '<div class="nm"><input type="text" data-f="n" value="'+esc(it.n)+'" aria-label="Item"></div>'+
+   '<div class="c"><span class="lbl">Valor</span><input type="text" class="num" inputmode="decimal" data-f="p" value="'+fmtIn(it.p)+'" placeholder="0" aria-label="Valor de compra"></div>'+
+   '<div class="c"><span class="lbl">Qtd.</span><input type="text" class="num" inputmode="decimal" data-f="q" value="'+fmtIn(it.q)+'" placeholder="0" aria-label="Quantidade"></div>'+
+   '<div class="c"><span class="lbl">Total compra</span><div class="num" data-o="compra">'+money(r.compra)+'</div></div>'+
+   '<div class="c"><span class="lbl">%</span><input type="text" class="num" inputmode="decimal" data-f="m" value="'+(it.m==null||it.m===""?"":fmtIn(it.m))+'" placeholder="'+fmtIn(state.markup)+'" aria-label="Percentual do item"></div>'+
+   '<div class="c"><span class="lbl">Total venda</span><div class="num" data-o="venda"><b>'+money(r.venda)+'</b></div></div>'+
+   '<div class="xc"><button class="x" data-del="'+i+'" title="Remover item" aria-label="Remover item">'+(ui.confirm===ui.tab+":"+i?'<span class="conf">Remover?</span>':'&times;')+'</button></div></div>';
+}
+function renderCat(){
+  var c=state.cats[ui.tab-1], q=ui.q.trim().toLowerCase();
+  var rows=c.itens.map(function(it,i){return {it:it,i:i};}).filter(function(x){return (!q||x.it.n.toLowerCase().indexOf(q)>-1)&&(!ui.only||x.it.q>0);});
+  var h='<div class="tools"><input type="text" id="busca" placeholder="Buscar item em '+esc(c.nome)+'" value="'+esc(ui.q)+'" aria-label="Buscar item">'+
+        '<label class="chk"><input type="checkbox" id="only"'+(ui.only?' checked':'')+'> Só itens com quantidade</label></div>';
+  h+='<div class="grid"><div class="row h"><div>'+esc(c.nome)+'</div><div style="text-align:right">Valor</div><div style="text-align:right">Quantidade</div><div style="text-align:right">Total compra</div><div style="text-align:right">%</div><div style="text-align:right">Total venda</div><div></div></div>';
+  h+=rows.length?rows.map(function(x){return rowHTML(x.it,x.i);}).join(""):'<div class="empty">Nenhum item encontrado.</div>';
+  h+='<div class="row foot" id="catfoot"></div>';
+  h+='<div class="add"><input type="text" id="novoN" placeholder="Novo item" aria-label="Nome do novo item"><input type="text" id="novoP" inputmode="decimal" placeholder="Valor de compra" aria-label="Valor de compra do novo item"><button class="b p" id="addBtn">Adicionar item</button></div></div>';
+  document.getElementById("main").innerHTML=h; updFoot();
+}
+function updFoot(){
+  var f=document.getElementById("catfoot"); if(!f) return;
+  var t=catTot(state.cats[ui.tab-1]);
+  f.innerHTML='<div class="nm">Subtotal '+esc(state.cats[ui.tab-1].nome)+'</div><div></div><div></div><div class="num">'+money(t.compra)+'</div><div></div><div class="num">'+money(t.venda)+'</div><div></div>';
+}
+var CDC=[
+ ["Orçamento prévio (arts. 39, VI e 40)","O serviço só é executado depois de orçamento prévio e autorização expressa do consumidor. O orçamento deve informar valor, materiais, mão de obra, condições de pagamento e prazos. Aprovado, obriga as duas partes e só pode ser alterado com livre negociação entre elas."],
+ ["Validade do orçamento (art. 40, § 1º)","Este orçamento vale pelo prazo indicado acima. Quando não há outro prazo combinado, a lei fixa 10 dias, contados do recebimento pelo consumidor."],
+ ["Garantia legal (art. 26)","São 30 dias para produtos e serviços não duráveis e 90 dias para duráveis, como equipamentos eletrônicos e serviços de instalação. O prazo conta da entrega do produto ou do término do serviço. Em defeito oculto, conta a partir do momento em que o defeito aparece."],
+ ["Garantia contratual (art. 50)","É complementar à garantia legal e deve ser dada por termo escrito, com a forma, o prazo e o local para exercê-la, e entregue ao consumidor."],
+ ["Defeitos (arts. 18 e 20)","O fornecedor tem 30 dias para corrigir o defeito do produto. Se não corrigir, o consumidor pode escolher entre trocar o produto, receber de volta o valor pago atualizado ou obter abatimento proporcional do preço. Para serviços, pode exigir nova execução, devolução do valor ou abatimento."],
+ ["Peças de reposição (art. 21)","Na manutenção e reparação, o fornecedor deve usar peças novas e originais ou que mantenham as especificações do fabricante, salvo autorização do consumidor em sentido contrário."],
+ ["Pagamento a prazo (art. 52)","Antes de fechar, o consumidor deve ser informado do preço total, dos juros, das taxas, do número e da periodicidade das prestações e da soma total a pagar. A multa por atraso não pode passar de 2% do valor da prestação, e o consumidor pode quitar antes do prazo com redução proporcional de juros e encargos."],
+ ["Cobrança indevida (art. 42)","Quem for cobrado por valor indevido e pagar tem direito a receber de volta o dobro do que pagou, com correção e juros, salvo engano justificável."],
+ ["Contratação fora da loja (art. 49)","Quando o contrato é fechado fora do estabelecimento (por telefone, internet ou visita em domicílio), o consumidor pode desistir em 7 dias, contados da assinatura ou do recebimento do produto, com devolução de todos os valores pagos."]
+];
+function docHTML(){
+  var e=state.empresa,c=state.cliente,t=allTot();
+  var line=function(l,v){return v?'<div>'+l+': <b>'+esc(v)+'</b></div>':'';};
+  var h='<div class="hd"><div class="co"><b>'+esc(e.nome||"Sua empresa")+'</b>'+(e.cnpj?'CNPJ: '+esc(e.cnpj)+'<br>':'')+(e.end?esc(e.end)+'<br>':'')+(e.tel?'Tel.: '+esc(e.tel)+(e.email?' · ':''):'')+(e.email?esc(e.email):'')+'</div>'+
+    '<div class="nb"><h1>ORÇAMENTO</h1><strong>'+(state.num?'Nº '+esc(state.num):'Rascunho')+'</strong>Emitido em '+brDate(state.data)+'<br>Válido até '+brDate(addDays(state.data,+state.validade||10))+'</div></div>';
+  var cl=line("Nome",c.nome)+line("CPF/CNPJ",c.doc)+line("Telefone",c.tel)+line("E-mail",c.email)+(c.end?'<div class="w">Endereço: <b>'+esc(c.end)+'</b></div>':'');
+  h+='<h3>Cliente</h3>'+(cl?'<div class="cl">'+cl+'</div>':'<div class="none">Dados do cliente não informados.</div>');
+  h+='<h3>Equipamentos e serviços</h3>';
+  if(!t.n) h+='<div class="none">Nenhum item com quantidade. Informe as quantidades nas abas dos sistemas.</div>';
+  else{
+    h+='<table><thead><tr><th>Descrição</th><th class="r">Qtd.</th><th class="r">Valor unit.</th><th class="r">Total</th></tr></thead><tbody>';
+    state.cats.forEach(function(ct){
+      var li=ct.itens.filter(function(it){return it.q>0;}); if(!li.length) return;
+      h+='<tr class="cat"><td colspan="4">'+esc(ct.nome)+'</td></tr>';
+      li.forEach(function(it){var r=calc(it);h+='<tr><td>'+esc(it.n)+'</td><td class="r">'+fmtIn(it.q)+'</td><td class="r">'+money(r.venda/it.q)+'</td><td class="r">'+money(r.venda)+'</td></tr>';});
+    });
+    h+='</tbody></table><div class="tot"><div><span>Subtotal</span><span>'+money(t.venda)+'</span></div>'+
+      (state.desconto>0?'<div><span>Desconto</span><span>- '+money(state.desconto)+'</span></div>':'')+
+      '<div class="g"><span>Total</span><span>'+money(t.final)+'</span></div></div>';
+  }
+  h+=payDocHTML();
+  if(state.pag.trim()) h+='<h3>Condições de pagamento</h3><p>'+esc(state.pag)+'</p>';
+  if(state.gar.trim()) h+='<h3>Garantia</h3><p>'+esc(state.gar)+'</p>';
+  if(state.obs.trim()) h+='<h3>Observações</h3><p>'+esc(state.obs)+'</p>';
+  h+='<div class="cdc"><h3>Informações ao consumidor - Código de Defesa do Consumidor (Lei nº 8.078/1990)</h3><ul>'+
+    CDC.map(function(x){return '<li><b>'+x[0]+':</b> '+x[1]+'</li>';}).join("")+'</ul>'+
+    '<div class="aviso">Resumo informativo, que não substitui o texto da lei nem orientação jurídica. Em caso de dúvida ou conflito, procure o Procon do seu estado ou o site consumidor.gov.br.</div></div>';
+  h+='<div class="sign"><div>'+esc(e.nome||"Empresa")+'</div><div>'+esc(c.nome||"Cliente")+' - De acordo</div></div>';
+  return h;
+}
+function renderOrc(){
+  var h='<div class="panel"><h2>Antes de imprimir</h2><div class="fg2">'+
+    '<label class="f">Data de emissão<input type="date" data-b="data" value="'+esc(state.data)+'"></label>'+
+    '<label class="f">Validade (dias)<input type="text" inputmode="numeric" data-b="validade" data-n="1" value="'+esc(state.validade)+'"></label>'+
+    '<label class="f">Desconto (R$)<input type="text" inputmode="decimal" data-b="desconto" data-n="1" value="'+fmtIn(state.desconto)+'" placeholder="0"></label><span></span>'+
+    '<label class="f w">Condições de pagamento (equipamentos e serviço)<textarea data-b="pag">'+esc(state.pag)+'</textarea></label>'+
+    '<label class="f w">Garantia<textarea data-b="gar">'+esc(state.gar)+'</textarea></label>'+
+    '<label class="f w">Observações (opcional)<textarea data-b="obs" placeholder="Prazo de execução, local, detalhes do serviço...">'+esc(state.obs)+'</textarea></label></div></div>';
+  h+='<div class="actions noprint"><button class="b p" id="salvar">Salvar orçamento</button><button class="b p" id="imprimir">Imprimir / salvar PDF</button><button class="b" id="copiar">Copiar texto</button><button class="b d" id="novo">Novo orçamento</button></div>';
+  h+='<p class="hint">Na janela de impressão, escolha "Salvar como PDF" para gerar o arquivo.</p><div class="sheet" id="doc">'+docHTML()+'</div>';
+  document.getElementById("main").innerHTML=h;
+}
+function renderSaved(){
+  var h='<div class="panel" style="padding:0;overflow:hidden">';
+  if(!saved.length) h+='<div class="empty">Nenhum orçamento salvo ainda. Na aba Orçamento, toque em Salvar orçamento.</div>';
+  saved.slice().reverse().forEach(function(s){
+    h+='<div class="saved"><div><b>Nº '+esc(s.num)+' · '+esc(s.cliente||"Sem cliente")+'</b><small>'+brDate(s.data)+'</small></div><div class="v">'+money(s.total)+'</div>'+
+       '<div class="a"><button class="b" data-open="'+esc(s.id)+'">Abrir</button> <button class="b d" data-rm="'+esc(s.id)+'">'+(ui.confirm==="rm"+s.id?"Excluir?":"Excluir")+'</button></div></div>';});
+  document.getElementById("main").innerHTML=h+'</div>';
+}
+function render(){
+  renderTabs(); renderTotals();
+  document.getElementById("sub").textContent=state.empresa.nome||"Alarme, CFTV, telecomunicações e cerca elétrica";
+  if(ui.tab===0) renderDados(); else if(ui.tab<=N()) renderCat(); else if(ui.tab===N()+1) renderPay(); else if(ui.tab===N()+2) renderOrc(); else renderSaved();
+}
+function quoteText(){
+  var L=[(state.empresa.nome||"Orçamento")+" - Orçamento"+(state.num?" Nº "+state.num:""),state.cliente.nome?"Cliente: "+state.cliente.nome:"","Data: "+brDate(state.data)+" · válido por "+state.validade+" dias",""];
+  state.cats.forEach(function(c){var li=c.itens.filter(function(it){return it.q>0;}); if(!li.length) return; L.push(c.nome.toUpperCase());
+    li.forEach(function(it){var r=calc(it);L.push("- "+it.n+": "+fmtIn(it.q)+" x "+money(r.venda/it.q)+" = "+money(r.venda));});L.push("");});
+  var t=allTot(); if(state.desconto>0)L.push("Desconto: "+money(state.desconto)); L.push("TOTAL: "+money(t.final));
+  var pp=pixInfo(); if(state.pg.pix&&pp.payload) L.push("","PIX copia e cola:",pp.payload);
+  return L.filter(function(x,i){return x!==""||i>0;}).join("\n");
+}
+function nextNum(){
+  var y=new Date().getFullYear(), n=1;
+  saved.forEach(function(s){var m=String(s.num).split("-"); if(m[0]==y) n=Math.max(n,(+m[1]||0)+1);});
+  return y+"-"+String(n).padStart(4,"0");
+}
+function doSave(){
+  if(!state.id){state.id="q"+Date.now();state.num=nextNum();}
+  var snap={id:state.id,num:state.num,data:state.data,cliente:state.cliente.nome,total:allTot().final,state:clone(state)};
+  var i=saved.findIndex(function(s){return s.id===state.id;});
+  if(i>-1) saved[i]=snap; else saved.push(snap);
+  saveSaved(); save(); render(); toast("Orçamento Nº "+state.num+" salvo");
+}
+
+
+function copyText(t,msg){var ok=function(){toast(msg||"Copiado");};
+  var fb=function(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok();}catch(x){toast("Não foi possível copiar");}a.remove();};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,fb);}else fb();}
+function fmtChave(c){var d=c.replace(/\D/g,"");
+  if(state.empresa.pixTipo==="cpfcnpj"){if(d.length===11)return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4");if(d.length===14)return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,"$1.$2.$3/$4-$5");}
+  return c;}
+function keyLabel(){return {cpfcnpj:"(CPF/CNPJ)",cel:"(celular)",email:"(e-mail)",aleat:"(aleatória)"}[state.empresa.pixTipo]||"";}
+function pixInfo(){
+  var e=state.empresa,t=allTot(),val=state.pixValor>0?state.pixValor:t.final;
+  var payload=PIX.payload({tipo:e.pixTipo,chave:e.pixChave,nome:e.pixNome||e.nome,cidade:e.pixCidade,valor:val,txid:state.num?("ORC"+state.num):""});
+  return {payload:payload,valor:val,chave:PIX.chave(e.pixTipo,e.pixChave)};
+}
+function qrSvg(text,px){try{return QR.svg(text,px);}catch(x){return "";}}
+function bolInfo(){var b=BOL.parse(state.bol.linha);if(b.state==="ok"){b.valor=parseInt(b.bar.slice(9,19),10)/100;}return b;}
+function payParts(){
+  var g=state.pg,e=state.empresa,t=allTot(),o={};
+  var pi=pixInfo();
+  if(g.pix&&pi.payload) o.pix='<div class="pay"><div>'+qrSvg(pi.payload,150)+'</div><div class="pd"><b>PIX</b><div>Valor: <b>'+(pi.valor>0?money(pi.valor):"informe no app do banco")+'</b></div>'+
+    '<div>Beneficiário: '+esc(e.pixNome||e.nome||"")+'</div><div>Chave '+keyLabel()+': '+esc(fmtChave(e.pixChave))+'</div>'+
+    '<div>Aponte a câmera do app do seu banco para o QR Code ou use o PIX copia e cola:</div><div class="cc">'+esc(pi.payload)+'</div></div></div>';
+  if(g.boleto){var b=bolInfo();
+    var h='<div class="pay"><div class="pd"><b>Boleto bancário</b>'+(state.bol.venc?'<div>Vencimento: <b>'+brDate(state.bol.venc)+'</b></div>':"");
+    if(b.state==="ok") h+='<div>Valor do boleto: <b>'+money(b.valor)+'</b></div><div class="lin">'+b.linha+'</div><div class="bc">'+BOL.itf(b.bar)+'</div>';
+    else h+='<div>O boleto será emitido pela empresa e enviado ao cliente depois da aprovação do orçamento.</div>';
+    if(state.bol.link) h+='<div>Link do boleto:</div><div class="cc">'+esc(state.bol.link)+'</div>';
+    o.boleto=h+'</div></div>';}
+  if(g.credito||g.debito){var n=Math.max(1,Math.floor(state.cartao.parcelas||1)),l=state.cartao.link.trim();
+    var nm=[g.credito?"crédito":"",g.debito?"débito":""].filter(Boolean).join(" e ");
+    var h2='<div class="pay">'+(l?'<div>'+qrSvg(l,120)+'</div>':"")+'<div class="pd"><b>Cartão de '+nm+'</b>';
+    if(g.credito) h2+='<div>Crédito: '+(n>1?'à vista ou em até <b>'+n+'x de '+money(t.final/n)+'</b> sem juros (total '+money(t.final)+')':'à vista')+'</div>';
+    if(g.debito) h2+='<div>Débito: à vista</div>';
+    h2+=l?'<div>Pague pelo link de pagamento ou pelo QR Code:</div><div class="cc">'+esc(l)+'</div>':'<div>Pagamento por link enviado pela empresa ou na maquininha, conforme combinado.</div>';
+    o.card=h2+'</div></div>';}
+  if(g.transf&&(e.banco||e.conta)) o.transf='<div class="pay"><div class="pd"><b>Transferência bancária</b><div>Banco: '+esc(e.banco)+(e.ag?' · Agência: '+esc(e.ag):"")+(e.conta?' · Conta: '+esc(e.conta):"")+'</div><div>Titular: '+esc(e.nome)+(e.cnpj?' · CNPJ '+esc(e.cnpj):"")+'</div></div></div>';
+  if(g.dinheiro) o.din='<div class="pay"><div class="pd"><b>Dinheiro</b><div>Pagamento à vista, mediante recibo.</div></div></div>';
+  return o;
+}
+function payDocHTML(){var o=payParts(),k=["pix","boleto","card","transf","din"].filter(function(x){return o[x];});
+  if(!k.length) return "";
+  return '<h3>Como pagar</h3>'+k.map(function(x){return o[x];}).join("")+'<p style="font-size:11.5px;color:#444">Escolha uma das formas acima. Depois de pagar, envie o comprovante à empresa.</p>';}
+function recebHTML(){var e=state.empresa;
+  var sel='<label class="f">Tipo da chave PIX<select data-b="empresa.pixTipo">'+[["cpfcnpj","CPF ou CNPJ"],["cel","Celular"],["email","E-mail"],["aleat","Chave aleatória"]].map(function(o){return '<option value="'+o[0]+'"'+(e.pixTipo===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")+'</select></label>';
+  return '<div class="panel"><h2>Recebimento (PIX e conta bancária)</h2><p class="hint">Ficam salvos só neste aparelho. Não digite senha, token nem chaves de API aqui.</p><div class="fg2">'+sel+
+    fld("empresa.pixChave","Chave PIX","Somente a chave","","text")+fld("empresa.pixNome","Nome do beneficiário no PIX (até 25 letras)","Se vazio, usa o nome da empresa","")+fld("empresa.pixCidade","Cidade do beneficiário (até 15 letras)","Recife","")+
+    fld("empresa.banco","Banco","C6 Bank","")+fld("empresa.ag","Agência","0001","","numeric")+fld("empresa.conta","Conta","00000000-0","","text")+'</div></div>';}
+function bolStatus(){var b=bolInfo(),t=allTot();
+  if(b.state==="vazio") return '<div class="hint">Sem linha digitável, o documento avisa que o boleto será enviado depois.</div>';
+  if(b.state==="tam") return '<div class="warn">A linha digitável tem '+b.len+' dígitos. O boleto bancário tem 47 (de 48 dígitos são contas de consumo, que não aparecem aqui).</div>';
+  if(b.state==="dv") return '<div class="warn">Os dígitos verificadores não conferem. Copie a linha digitável de novo, direto do banco.</div>';
+  var m='<div class="okm">Linha digitável válida. Valor no boleto: '+money(b.valor)+'.</div>';
+  if(b.valor>0&&Math.abs(b.valor-t.final)>0.005) m+='<div class="warn">O valor do boleto é diferente do total do orçamento ('+money(t.final)+').</div>';
+  return m;}
+function pixStatus(){var pi=pixInfo();
+  if(!state.empresa.pixChave.trim()) return '<div class="warn">Informe a chave PIX na aba Dados, em Recebimento.</div>';
+  if(!state.empresa.pixCidade.trim()) return '<div class="warn">Informe a cidade do beneficiário na aba Dados. Sem ela, o QR usa "BRASIL".</div>';
+  if((state.empresa.pixNome||state.empresa.nome).length>25) return '<div class="warn">O nome do beneficiário passa de 25 letras e será cortado no app do banco. Informe um nome menor em Dados.</div>';
+  return '<div class="okm">QR Code gerado para '+(pi.valor>0?money(pi.valor):"valor aberto")+'.</div>';}
+function refreshPay(){
+  var a=document.getElementById("pixprev"),p=payParts();
+  if(a){a.innerHTML=p.pix||'<div class="none">O QR Code aparece quando a chave PIX estiver preenchida.</div>';document.getElementById("pixstat").innerHTML=pixStatus();}
+  var b=document.getElementById("bolprev"); if(b){b.innerHTML=p.boleto||"";document.getElementById("bolstat").innerHTML=bolStatus();}
+  var c=document.getElementById("cardprev"); if(c) c.innerHTML=p.card||"";
+}
+function renderPay(){
+  var g=state.pg,t=allTot();
+  function ck(k,l){return '<label class="chk"><input type="checkbox" data-b="pg.'+k+'"'+(g[k]?' checked':'')+'> '+l+'</label>';}
+  var h='<div class="panel"><h2>Como o cliente vai pagar</h2><p class="hint">Marque as formas que você aceita neste orçamento. O que for marcado sai no PDF, na seção "Como pagar". Total do orçamento: <b>'+money(t.final)+'</b></p><div class="chks">'+
+    ck("pix","PIX (QR Code)")+ck("boleto","Boleto")+ck("credito","Cartão de crédito")+ck("debito","Cartão de débito")+ck("transf","Transferência (TED)")+ck("dinheiro","Dinheiro")+'</div></div>';
+  if(g.pix) h+='<div class="panel"><h2>PIX</h2><p class="hint">O QR Code é gerado aqui e o dinheiro cai direto na sua conta, sem taxa do app. O app não confirma o pagamento sozinho: confira no extrato.</p>'+
+    '<label class="f" style="max-width:340px">Valor do PIX (R$). Deixe vazio para cobrar o total<input type="text" inputmode="decimal" data-b="pixValor" data-n="1" value="'+fmtIn(state.pixValor)+'" placeholder="'+fmtIn(t.final)+'"></label>'+
+    '<div id="pixstat">'+pixStatus()+'</div><div class="sheet mini" id="pixprev"></div><div class="actions"><button class="b" id="copiarpix">Copiar PIX copia e cola</button></div></div>';
+  if(g.boleto) h+='<div class="panel"><h2>Boleto</h2><p class="hint">O app não registra boletos. Emita o boleto no internet banking ou no app do seu banco, e cole a linha digitável aqui. O app confere os dígitos e desenha o código de barras no PDF.</p><div class="fg2">'+
+    '<label class="f">Vencimento<input type="date" data-b="bol.venc" value="'+esc(state.bol.venc)+'"></label>'+fld("bol.linha","Linha digitável (47 dígitos)","00000.00000 00000.000000 00000.000000 0 00000000000000","w","numeric")+
+    fld("bol.link","Link do boleto (opcional)","https://","w")+'</div><div id="bolstat">'+bolStatus()+'</div><div class="sheet mini" id="bolprev"></div></div>';
+  if(g.credito||g.debito) h+='<div class="panel"><h2>Cartão de crédito e débito</h2><p class="hint">O app não processa cartão. Crie um link de pagamento no seu banco ou na sua maquininha e cole aqui. O cliente paga no ambiente seguro de lá, e o QR Code do link sai no PDF.</p><div class="fg2">'+
+    '<label class="f">Parcelas sem juros no crédito<input type="text" inputmode="numeric" data-b="cartao.parcelas" data-n="1" value="'+esc(state.cartao.parcelas)+'"></label><span></span>'+
+    fld("cartao.link","Link de pagamento","https://","w")+'</div><div class="sheet mini" id="cardprev"></div></div>';
+  document.getElementById("main").innerHTML=h; refreshPay();
+}
+
+document.addEventListener("click",function(e){
+  var el=e.target.closest("[data-tab],[data-del],[data-open],[data-rm],#addBtn,#copiar,#copiarpix,#salvar,#imprimir,#novo");
+  if(!el) return;
+  if(el.dataset.tab!=null){ui.tab=+el.dataset.tab;ui.q="";ui.confirm=null;render();window.scrollTo(0,0);return;}
+  if(el.dataset.del!=null){var k=ui.tab+":"+el.dataset.del;
+    if(ui.confirm===k){state.cats[ui.tab-1].itens.splice(+el.dataset.del,1);ui.confirm=null;save();render();toast("Item removido");}
+    else{ui.confirm=k;renderCat();} return;}
+  if(el.dataset.open){var s=saved.find(function(x){return x.id===el.dataset.open;}); if(s){state=norm(clone(s.state));save();ui.tab=N()+2;render();toast("Orçamento Nº "+s.num+" aberto");} return;}
+  if(el.dataset.rm){var k2="rm"+el.dataset.rm;
+    if(ui.confirm===k2){saved=saved.filter(function(x){return x.id!==el.dataset.rm;});saveSaved();ui.confirm=null;render();toast("Orçamento excluído");}
+    else{ui.confirm=k2;renderSaved();} return;}
+  if(el.id==="addBtn"){var n=document.getElementById("novoN").value.trim(); if(!n){document.getElementById("novoN").focus();return;}
+    state.cats[ui.tab-1].itens.push({n:n,p:num(document.getElementById("novoP").value),q:0});ui.q="";save();render();toast("Item adicionado");return;}
+  if(el.id==="copiarpix"){var pp2=pixInfo();if(pp2.payload)copyText(pp2.payload,"PIX copia e cola copiado");else toast("Informe a chave PIX na aba Dados");return;}
+  if(el.id==="salvar"){doSave();return;}
+  if(el.id==="imprimir"){doSave();try{window.print();}catch(x){toast("Use o menu do navegador para imprimir");}return;}
+  if(el.id==="copiar"){var t=quoteText();var ok=function(){toast("Texto copiado");};
+    var fb=function(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok();}catch(x){toast("Não foi possível copiar");}a.remove();};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,fb);}else fb(); return;}
+  if(el.id==="novo"){
+    if(el.dataset.c){state=fresh(state);save();ui.tab=0;render();toast("Novo orçamento em branco");}
+    else{el.dataset.c="1";el.textContent="Confirmar: apagar este orçamento";setTimeout(function(){if(el.isConnected){el.textContent="Novo orçamento";delete el.dataset.c;}},4000);}
+  }
+});
+document.addEventListener("input",function(e){
+  var t=e.target;
+  if(t.id==="markup"){state.markup=num(t.value);save();renderTabs();var tt=allTot();
+    document.getElementById("totais").innerHTML=document.getElementById("totais").innerHTML;renderTotalsOnly();
+    if(ui.tab>=1&&ui.tab<=N()){document.querySelectorAll(".row[data-i]").forEach(refreshRow);updFoot();document.querySelectorAll('input[data-f="m"]').forEach(function(i){i.placeholder=fmtIn(state.markup);});}
+    if(ui.tab===N()+1) refreshPay(); if(ui.tab===N()+2) refreshDoc(); return;}
+  if(t.dataset.b){var v=t.type==="checkbox"?t.checked:t.value; if(t.dataset.n) v=num(v); setPath(t.dataset.b,v); save();
+    if(ui.tab===0) document.getElementById("sub").textContent=state.empresa.nome||"Alarme, CFTV, telecomunicações e cerca elétrica";
+    if(ui.tab===N()+1){ if(t.type==="checkbox"||t.tagName==="SELECT") renderPay(); else refreshPay(); }
+    if(ui.tab===N()+2){refreshDoc();renderTotalsOnly();renderTabs();} return;}
+  if(t.id==="busca"){ui.q=t.value;var pos=t.selectionStart;renderCat();var b=document.getElementById("busca");b.focus();b.setSelectionRange(pos,pos);return;}
+  if(t.id==="only"){ui.only=t.checked;renderCat();return;}
+  var row=t.closest(".row[data-i]"); if(!row||!t.dataset.f) return;
+  var it=state.cats[ui.tab-1].itens[+row.dataset.i], f=t.dataset.f;
+  if(f==="n") it.n=t.value; else if(f==="m") it.m=t.value.trim()===""?null:num(t.value); else it[f]=num(t.value);
+  save(); if(f!=="n"){refreshRow(row);updFoot();renderTabs();renderTotalsOnly();}
+});
+function renderTotalsOnly(){var v=document.getElementById("markup").value;renderTotals();document.getElementById("markup").value=v;}
+function refreshDoc(){var d=document.getElementById("doc"); if(d) d.innerHTML=docHTML();}
+function refreshRow(row){
+  var it=state.cats[ui.tab-1].itens[+row.dataset.i], r=calc(it);
+  row.querySelector('[data-o="compra"]').textContent=money(r.compra);
+  row.querySelector('[data-o="venda"]').innerHTML="<b>"+money(r.venda)+"</b>"; row.classList.toggle("on",it.q>0);
+}
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.target.id==="novoN"||e.target.id==="novoP")) document.getElementById("addBtn").click();});
+
+state=load(); saved=loadSaved(); render();
+if("serviceWorker" in navigator) addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+</script>
+</body></html>
